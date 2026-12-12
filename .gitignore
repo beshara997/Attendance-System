@@ -1,0 +1,9 @@
+dataset/
+test/
+models/
+logs/
+attendance files/
+result.jpg
+*.zip
+*.ipynb
+__pycache__/
