@@ -66,11 +66,12 @@ def identify(embedding, known):
 class Recognizer:
     """بيشغل التعرف في الخلفية عشان العرض ميقفش."""
 
-    def __init__(self, app, known, attendance, stream):
+    def __init__(self, app, known, attendance, stream, unknown_store=None):
         self.app = app
         self.known = known
         self.attendance = attendance
         self.stream = stream
+        self.unknown_store = unknown_store
         self.results = []  # [(المربع, الاسم, الدرجة, اللون)]
         self.running = True
         self.thread = threading.Thread(target=self._run, daemon=True)
@@ -92,6 +93,7 @@ class Recognizer:
 
     def _process(self, frame):
         seen = {}
+        unknowns = []
         results = []
 
         for face in self.app.get(frame):
@@ -101,10 +103,13 @@ class Recognizer:
                 color = (0, 255, 0)
             else:
                 name, color = "unknown", (0, 0, 255)
+                unknowns.append((face.normed_embedding, face.bbox.astype(int)))
             results.append((face.bbox.astype(int), name, score, color))
 
         self.results = results
         self.attendance.update(seen)
+        if self.unknown_store:
+            self.unknown_store.update(frame, unknowns)
 
     def stop(self):
         self.running = False

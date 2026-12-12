@@ -11,7 +11,6 @@ class Attendance:
         self.min_frames = min_frames
         self.streak = {}  # الطالب -> عدد الفريمات المتتالية
         self.today = datetime.now().strftime("%Y-%m-%d")
-
         os.makedirs(folder, exist_ok=True)
         self.path = os.path.join(folder, "attendance.csv")
 

@@ -6,6 +6,7 @@ from attendance import Attendance
 from camera import LatestFrame
 from config import ATTENDANCE_DIR, STREAM_URL, setup_logging
 from recognizer import Recognizer, load_known, load_model
+from unknown_store import UnknownStore
 
 
 # ===== DISPLAY =====
@@ -16,9 +17,9 @@ def draw(frame, results):
                     cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2)
 
 
-def run_camera(app, known, attendance):
+def run_camera(app, known, attendance, unknown_store):
     stream = LatestFrame(STREAM_URL)
-    recognizer = Recognizer(app, known, attendance, stream)
+    recognizer = Recognizer(app, known, attendance, stream, unknown_store)
     try:
         while recognizer.running:
             if stream.frame is not None:
@@ -47,7 +48,8 @@ def main():
         raise RuntimeError("مفيش أي صور صالحة في الـ dataset")
 
     attendance = Attendance(known, ATTENDANCE_DIR)
-    run_camera(app, known, attendance)
+    unknown_store = UnknownStore()
+    run_camera(app, known, attendance, unknown_store)
     logging.info("الكشف: %s", attendance.path)
 
 
