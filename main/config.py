@@ -8,7 +8,7 @@ ATTENDANCE_DIR = os.path.join(PROJECT_DIR, "attendance files", "known")
 LOG_DIR = os.path.join(PROJECT_DIR, "logs")
 
 # ===== CAMERA =====
-STREAM_URL = "http://192.168.1.44:8080/video"
+STREAM_URL = "http://192.168.1.128:8080/video"
 
 # ===== RECOGNITION =====
 THRESHOLD = 0.4        # أقل من كده = unknown
