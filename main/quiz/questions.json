@@ -1,0 +1,32 @@
+[
+  {"id": "q1", "type": "essay", "section": 2,
+   "question": "Why do neural networks need non-linear activation functions?",
+   "points": [
+     {"text": "Stacked linear layers equal one linear layer", "marks": 4},
+     {"text": "Non-linearity allows learning complex patterns", "marks": 4},
+     {"text": "An example such as ReLU and why it is used", "marks": 2}]},
+  {"id": "q2", "type": "essay", "section": 3,
+   "question": "Explain how a neural network learns during training.",
+   "points": [
+     {"text": "Forward pass produces a prediction", "marks": 2},
+     {"text": "Loss function measures the error", "marks": 2},
+     {"text": "Backpropagation computes the gradients", "marks": 3},
+     {"text": "Optimizer updates the weights repeatedly", "marks": 3}]},
+  {"id": "q3", "type": "essay", "section": 4,
+   "question": "What is overfitting, how do you detect it, and how can you reduce it?",
+   "points": [
+     {"text": "Good on training data, poor on new data", "marks": 3},
+     {"text": "Detected by the gap between training and validation", "marks": 3},
+     {"text": "At least two ways to reduce it", "marks": 4}]},
+  {"id": "q4", "type": "choice", "section": 5,
+   "question": "What is the main advantage of convolutional layers over fully connected layers for images?",
+   "options": {"A": "They need no training",
+               "B": "Local connections and shared weights, so far fewer parameters",
+               "C": "They remove the need for activation functions",
+               "D": "They guarantee no overfitting"},
+   "answer": "B"},
+  {"id": "q5", "type": "choice", "section": 6,
+   "question": "Which activation is typically used in the output layer for single-label multi-class classification?",
+   "options": {"A": "ReLU", "B": "Sigmoid", "C": "Softmax", "D": "Tanh"},
+   "answer": "C"}
+]

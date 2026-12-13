@@ -8,6 +8,9 @@ from fastapi.staticfiles import StaticFiles
 from config import UNKNOWN_DIR
 from server.routers import alerts, attendance
 
+from server.routers import alerts, attendance, quiz   # سطر 9
+ROUTERS = [attendance, alerts, quiz]                    # سطر 12
+
 # كل ميزة = router جديد. ضيفه هنا، ومفيش حاجة تانية تتغير.
 ROUTERS = [attendance, alerts]
 
