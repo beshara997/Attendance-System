@@ -8,3 +8,4 @@ result.jpg
 *.ipynb
 __pycache__/
 .env
+.vscode/
