@@ -1,6 +1,7 @@
 import { icon } from "./icons.js";
 import attendance from "./pages/attendance.js";
 import alerts from "./pages/alerts.js";
+import quiz from "./pages/quiz.js";
 import { soon } from "./pages/soon.js";
 
 // ===== سجل الصفحات =====
@@ -18,11 +19,7 @@ const PAGES = [
     description: "إرسال اختبارات ورسايل للطلاب.",
     items: ["اختيار الكل أو طالب معين", "رابط فريد لكل طالب", "متابعة مين جاوب"],
   }),
-  soon({
-    id: "quiz", title: "اختبار الفهم", iconName: "quiz",
-    description: "تقييم ذكي لإجابات الطلاب.",
-    items: ["الدكتور يكتب نقاط الإجابة", "تقييم بالذكاء الاصطناعي", "أكتر مفهوم ضعيف في الفصل"],
-  }),
+  quiz,
   soon({
     id: "behavior", title: "الانتباه", iconName: "behavior",
     description: "مؤشرات انتباه بالكاميرا (YOLO).",

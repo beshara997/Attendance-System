@@ -6,13 +6,10 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from config import UNKNOWN_DIR
-from server.routers import alerts, attendance
-
-from server.routers import alerts, attendance, quiz   # سطر 9
-ROUTERS = [attendance, alerts, quiz]                    # سطر 12
+from server.routers import alerts, attendance, quiz
 
 # كل ميزة = router جديد. ضيفه هنا، ومفيش حاجة تانية تتغير.
-ROUTERS = [attendance, alerts]
+ROUTERS = [attendance, alerts, quiz]
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 

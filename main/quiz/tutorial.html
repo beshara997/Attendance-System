@@ -1,0 +1,42 @@
+<section class="card" data-id="1"><h2>1. Basics: the neural network</h2>
+<p>A neural network is a function that takes an input and outputs a prediction, using numbers it learns from data.</p>
+<ul><li><b>Layer</b>: a group of neurons: input layer, hidden layers, output layer.</li>
+<li><b>Neuron</b>: multiplies each input by a weight, sums them, adds a bias, then applies an activation function.</li>
+<li><b>Parameters</b>: the weights and biases, which change during training.</li>
+<li><b>Deep learning</b>: networks with more than one hidden layer.</li></ul>
+<pre>y = f(w1*x1 + w2*x2 + ... + wn*xn + b)</pre></section>
+
+<section class="card" data-id="2"><h2>2. Activation functions</h2>
+<p>Without a <b>non-linear activation</b>, the whole network, however many layers it has, equals a single linear layer, because combining linear functions gives a linear function:</p>
+<pre>W2(W1 x + b1) + b2 = (W2 W1) x + (W2 b1 + b2)</pre>
+<p>Non-linearity is what lets the network learn <b>complex patterns</b> and curved decision boundaries.</p>
+<table><tr><th>Function</th><th>What it does</th><th>Where</th></tr>
+<tr><td>ReLU</td><td>max(0, x)</td><td>Most hidden layers</td></tr>
+<tr><td>Sigmoid</td><td>Value between 0 and 1</td><td>Binary output</td></tr>
+<tr><td>Tanh</td><td>Value between -1 and 1</td><td>Some hidden layers</td></tr>
+<tr><td>Softmax</td><td>Scores to probabilities</td><td>Multi-class output</td></tr></table>
+<p><b>Why ReLU?</b> It is cheap to compute, and it reduces the <b>vanishing gradient</b> problem: its derivative is 1 for positive values, while the sigmoid derivative is at most 0.25.</p></section>
+
+<section class="card" data-id="3"><h2>3. How the network learns</h2>
+<ol><li><b>Forward pass</b>: the input goes through the layers and produces a <b>prediction</b>.</li>
+<li><b>Loss function</b>: measures the error between the prediction and the <b>true label</b> (cross-entropy, MSE).</li>
+<li><b>Backpropagation</b>: computes the <b>gradient</b> of the loss for each weight using the chain rule.</li>
+<li><b>Optimizer</b> (gradient descent): updates each weight in the <b>opposite direction of the gradient</b>.</li></ol>
+<pre>w_new = w_old - learning_rate * dL/dw</pre>
+<p>This repeats over many <b>batches</b> (a group of examples per update) and <b>epochs</b> (a full pass over the data).</p></section>
+
+<section class="card" data-id="4"><h2>4. Overfitting</h2>
+<p>The model <b>memorizes</b> the training data, including noise: very good on it, poor on <b>new data</b>.</p>
+<p><b>Detect it:</b> training loss is low while <b>validation loss</b> is much higher or starts rising.</p>
+<p><b>Reduce it:</b></p><ul><li>More data</li><li>Data augmentation</li><li>Dropout</li><li>Weight regularization (L2)</li><li>Early stopping</li><li>Smaller model</li></ul></section>
+
+<section class="card" data-id="5"><h2>5. Convolutional layers</h2>
+<p>For images they need <b>far fewer parameters</b> than fully connected layers:</p>
+<ul><li><b>Local connections</b>: each neuron looks at a small region, for example 3x3.</li>
+<li><b>Shared weights</b>: the same filter slides over the whole image.</li></ul>
+<p>For a 224x224x3 image: 1000 fully connected neurons need about 150 million parameters; 64 filters of 3x3 need 1,792. A CNN still needs training and activation functions, and can still overfit.</p></section>
+
+<section class="card" data-id="6"><h2>6. Softmax and the output layer</h2>
+<p>In <b>single-label multi-class classification</b> (exactly one class per example) the output layer uses <b>Softmax</b>. It turns scores into probabilities that sum to 1.</p>
+<pre>softmax(z_i) = e^(z_i) / sum_j e^(z_j)      [2, 1, 0] -> [0.67, 0.24, 0.09]</pre>
+<table><tr><th>Task</th><th>Output</th></tr><tr><td>Multi-class</td><td>Softmax</td></tr><tr><td>Binary</td><td>Sigmoid</td></tr><tr><td>Multi-label</td><td>Sigmoid per class</td></tr><tr><td>Regression</td><td>Usually none</td></tr></table></section>
