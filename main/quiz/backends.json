@@ -1,0 +1,15 @@
+{
+  "active": "qwen_local",
+  "backends": {
+    "qwen_local": {
+      "url": "http://localhost:11434/v1",
+      "model": "qwen3:4b",
+      "extra": {"reasoning_effort": "none"}
+    },
+    "groq": {
+      "url": "https://api.groq.com/openai/v1",
+      "model": "openai/gpt-oss-120b",
+      "key_env": "GROQ_API_KEY"
+    }
+  }
+}

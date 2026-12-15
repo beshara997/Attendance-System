@@ -1,11 +1,9 @@
 import json
-from pathlib import Path
 
-import requests
-
-ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
-URL = "https://api.groq.com/openai/v1/chat/completions"
-MODEL = "openai/gpt-oss-120b"
+try:
+    from . import llm
+except ImportError:
+    import llm
 
 SYSTEM = (
     "You grade a student's answer against a list of key points. "
@@ -33,37 +31,14 @@ SCHEMA = {
 }
 
 
-def load_key():
-    for line in ENV_FILE.read_text(encoding="utf-8").splitlines():
-        name, _, value = line.partition("=")
-        if name.strip() == "GROQ_API_KEY":
-            return value.strip().strip("\"'")
-    raise RuntimeError("GROQ_API_KEY is missing from .env")
-
-
 def ask_llm(question, answer):
     points = [{"id": i, "text": p["text"]} for i, p in enumerate(question["points"])]
     user = json.dumps(
         {"question": question["question"], "points": points, "answer": answer},
         ensure_ascii=False,
     )
-    response = requests.post(
-        URL,
-        headers={"Authorization": f"Bearer {load_key()}"},
-        json={
-            "model": MODEL,
-            "temperature": 0,
-            "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}],
-            "response_format": {
-                "type": "json_schema",
-                "json_schema": {"name": "grading", "strict": True, "schema": SCHEMA},
-            },
-        },
-        timeout=60,
-    )
-    if not response.ok:
-        raise RuntimeError(f"Groq {response.status_code}: {response.text}")
-    return json.loads(response.json()["choices"][0]["message"]["content"])
+    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
+    return llm.chat(messages, SCHEMA)
 
 
 def grade(question, answer):
