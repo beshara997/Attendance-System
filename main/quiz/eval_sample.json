@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "type": "mcq",
+    "question": "إيه اللي بتحسبه الـ Backpropagation؟",
+    "options": [
+      "الـ prediction النهائي",
+      "الـ gradients بتاعة الـ loss بالنسبة لكل وزن",
+      "دقة الموديل على الـ validation",
+      "عدد الـ epochs المناسب"
+    ],
+    "answer": 1
+  },
+  {
+    "id": 2,
+    "type": "true_false",
+    "question": "لو رفعنا الـ learning rate لقيمة كبيرة جداً، الموديل دايماً هيتدرب أسرع ويوصل لأحسن نتيجة.",
+    "answer": false
+  },
+  {
+    "id": 3,
+    "type": "essay",
+    "question": "اشرح يعني إيه Overfitting، وإزاي نكتشفه، وإزاي Dropout بيساعد في حله.",
+    "points": [
+      "Overfitting means the model memorized the training data and does not generalize to new data",
+      "It is detected when training accuracy is high but validation accuracy is clearly lower",
+      "Dropout randomly turns off neurons during training",
+      "This stops the model from relying on specific neurons, which reduces overfitting"
+    ],
+    "model_answer": "الـ overfitting هو إن الموديل يحفظ داتا التدريب بدل ما يفهم النمط، فبيطلع نتيجة ممتازة على التدريب وضعيفة على داتا جديدة. بنكتشفه لما نقارن الدقة على الـ training بالدقة على الـ validation ونلاقي فرق كبير. الـ Dropout بيطفي نسبة عشوائية من الـ neurons في كل خطوة تدريب، فالموديل مش بيقدر يعتمد على neurons بعينها، وبالتالي بيتعلم أنماط أعم وبيقل الـ overfitting."
+  }
+]
