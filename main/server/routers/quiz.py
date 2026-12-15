@@ -3,11 +3,12 @@ import logging
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from quiz import grader
+from server import auth
 
 MAIN_DIR = Path(__file__).resolve().parents[2]
 QUESTIONS_FILE = MAIN_DIR / "quiz" / "questions.json"
@@ -22,6 +23,15 @@ class Submission(BaseModel):
     answers: dict[str, str]
 
 
+def effective_student(user, requested):
+    """اللي معاه quiz:manage بيحل بأي رقم. غيره بيحل برقمه المربوط بحسابه بس."""
+    if auth.has(user["permissions"], "quiz:manage"):
+        return requested
+    if not user["student_id"]:
+        raise HTTPException(400, "حسابك مش مربوط برقم طالب، كلم الأدمن")
+    return user["student_id"]
+
+
 def load_questions():
     return json.loads(QUESTIONS_FILE.read_text(encoding="utf-8"))
 
@@ -33,18 +43,19 @@ def save_attempt(attempt):
 
 
 @router.get("/questions")
-def get_questions():
+def get_questions(user=Depends(auth.require("quiz:take"))):
     safe_keys = ("id", "type", "question", "options")
     return [{k: q[k] for k in safe_keys if k in q} for q in load_questions()]
 
 
 @router.get("/tutorial", response_class=HTMLResponse)
-def get_tutorial():
+def get_tutorial(user=Depends(auth.require("quiz:take"))):
     return TUTORIAL_FILE.read_text(encoding="utf-8")
 
 
 @router.get("/last")
-def last_attempt(student_id: str):
+def last_attempt(student_id: str, user=Depends(auth.require("quiz:take"))):
+    student_id = effective_student(user, student_id)
     found = None
     if ATTEMPTS_FILE.exists():
         for line in ATTEMPTS_FILE.read_text(encoding="utf-8").splitlines():
@@ -55,9 +66,10 @@ def last_attempt(student_id: str):
 
 
 @router.post("/submit")
-def submit(data: Submission):
+def submit(data: Submission, user=Depends(auth.require("quiz:take"))):
+    student_id = effective_student(user, data.student_id)
     attempt = {
-        "student_id": data.student_id,
+        "student_id": student_id,
         "time": datetime.now().isoformat(timespec="seconds"),
         "answers": data.answers,
         "results": None,

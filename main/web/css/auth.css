@@ -1,0 +1,65 @@
+/* ===== تسجيل الدخول + الصلاحيات ===== */
+.login-wrap { position: relative; z-index: 1; min-height: 100%; display: grid; place-items: center; padding: 24px; }
+.login-card { width: min(400px, 100%); display: grid; gap: 16px; padding: 30px; }
+.login-card h1 { font-size: 24px; font-weight: 800; }
+.login-card label { display: grid; gap: 7px; color: var(--muted); font-size: 14px; }
+.form-error { color: var(--bad); min-height: 20px; font-size: 14px; }
+
+.who-box { display: grid; gap: 2px; padding: 10px; font-size: 13px; min-width: 0; }
+.who-box b { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-box small { color: var(--muted); }
+.logout { display: flex; align-items: center; gap: 10px; padding: 10px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; border-radius: 12px; }
+.logout:hover { color: var(--bad); background: rgba(255, 61, 113, .08); }
+.logout svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* صفحة الأدمن */
+.admin-grid { display: grid; gap: 18px; max-width: 980px; }
+.admin-card { padding: 20px; display: grid; gap: 14px; }
+.admin-card h2 { font-size: 18px; }
+.admin-note { color: var(--muted); font-size: 13px; }
+.admin-msg { min-height: 20px; font-size: 14px; color: var(--ok); }
+.admin-msg.error { color: var(--bad); }
+
+.users-table { display: grid; gap: 8px; }
+.user-row { display: grid; grid-template-columns: 1.1fr 1.2fr 1fr 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; }
+.user-row b { overflow: hidden; text-overflow: ellipsis; }
+.user-row small { color: var(--muted); display: block; }
+.mini { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 14px; width: 100%; }
+.mini:focus { outline: none; border-color: var(--accent); }
+.btn.danger { background: linear-gradient(135deg, #ff3d71, #c2185b); }
+.btn.small { padding: 8px 14px; font-size: 13px; }
+
+.new-user { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+
+.perm-table { display: grid; gap: 6px; }
+.perm-row { display: grid; grid-template-columns: 1fr repeat(var(--cols), 92px); gap: 8px; align-items: center; padding: 9px 12px; border-radius: 10px; }
+.perm-row:nth-child(even) { background: rgba(255, 255, 255, .03); }
+.perm-head { color: var(--muted); font-size: 13px; font-weight: 700; }
+.perm-head span, .perm-row label { text-align: center; }
+.perm-row small { color: var(--muted); display: block; font-family: monospace; direction: ltr; text-align: right; }
+.perm-row input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+.perm-row input:disabled { cursor: not-allowed; opacity: .5; }
+.role-add { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.role-add .mini { max-width: 220px; }
+
+.me-card { max-width: 620px; padding: 24px; display: grid; gap: 14px; }
+.me-card dl { display: grid; grid-template-columns: 130px 1fr; gap: 10px; }
+.me-card dt { color: var(--muted); }
+.me-days { display: flex; gap: 8px; flex-wrap: wrap; }
+.me-days div { display: grid; gap: 4px; justify-items: center; font-size: 12px; color: var(--muted); }
+
+dialog.identify { margin: auto; border: 1px solid var(--border); border-radius: var(--radius); background: #10121f; color: var(--text); padding: 24px; width: min(400px, 92vw); }
+dialog.identify::backdrop { background: rgba(0, 0, 0, .6); backdrop-filter: blur(4px); }
+dialog.identify form { display: grid; gap: 14px; }
+dialog.identify label { display: grid; gap: 6px; color: var(--muted); font-size: 14px; }
+dialog.identify .actions { display: flex; gap: 10px; justify-content: flex-end; }
+.id-info { display: grid; gap: 2px; font-size: 13px; }
+.id-info b { color: var(--ok); }
+
+@media (max-width: 760px) {
+  .user-row { grid-template-columns: 1fr 1fr; }
+  .perm-row { grid-template-columns: 1fr repeat(var(--cols), 64px); padding-inline: 6px; }
+}
+
+.toast { position: fixed; bottom: 24px; inset-inline-start: 24px; z-index: 50; padding: 12px 18px; border-radius: 12px; background: #10121f; border: 1px solid var(--ok); color: var(--ok); font-size: 14px; box-shadow: 0 10px 40px -10px rgba(0, 0, 0, .8); animation: rise .3s var(--ease); }
+.toast.error { border-color: var(--bad); color: var(--bad); }

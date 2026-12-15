@@ -1,5 +1,6 @@
 """المكان الوحيد اللي بيعرف شكل ملفات البيانات. أي router بيقرا من هنا بس."""
 import csv
+import json
 import os
 from datetime import datetime
 
@@ -48,11 +49,21 @@ def unknown_images(label):
     if not os.path.isdir(folder):
         return []
     names = sorted(n for n in os.listdir(folder) if n.lower().endswith(IMAGE_EXTENSIONS))
-    return [f"/media/unknown/{label}/{n}" for n in names]
+    return [f"/api/media/unknown/{label}/{n}" for n in names]
+
+
+def unknown_info(label):
+    """الاسم والتليفون اللي الليدر كتبهم للشخص الغريب (لو اتعرّف)."""
+    path = os.path.join(UNKNOWN_DIR, label, "info.json")
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
 
 
 def read_alerts():
     _, rows = _read_csv(EVENTS_FILE)
-    alerts = [{"id": r["who"], "time": r["time"], "images": unknown_images(r["who"])}
+    alerts = [{"id": r["who"], "time": r["time"], "images": unknown_images(r["who"]),
+               "info": unknown_info(r["who"])}
               for r in rows if r.get("type") == "unknown_person"]
     return list(reversed(alerts))  # الأحدث الأول

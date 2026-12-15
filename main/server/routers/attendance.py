@@ -1,10 +1,10 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
-from server import data
+from server import auth, data
 
 router = APIRouter()
 
 
 @router.get("/attendance")
-def get_attendance():
+def get_attendance(user=Depends(auth.require("attendance:read"))):
     return data.read_attendance()

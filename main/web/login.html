@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>تسجيل الدخول</title>
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/quiz.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+  <div class="bg" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <main class="login-wrap">
+    <form id="login" class="card login-card rise" style="--i:0" autocomplete="on">
+      <div class="brand">
+        <div class="brand-mark"></div>
+        <div><b>Attendance</b><small>System</small></div>
+      </div>
+
+      <h1>تسجيل الدخول</h1>
+      <label>اسم المستخدم
+        <input class="field" name="username" autocomplete="username" autocapitalize="none" required autofocus>
+      </label>
+      <label>كلمة السر
+        <input class="field" name="password" type="password" autocomplete="current-password" required>
+      </label>
+
+      <p id="message" class="form-error" role="alert"></p>
+      <button class="btn" type="submit">دخول</button>
+    </form>
+  </main>
+
+  <script type="module" src="js/login.js"></script>
+</body>
+</html>

@@ -6,12 +6,15 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from config import UNKNOWN_DIR
-from server.routers import alerts, attendance, quiz
+from server import auth as access
+from server.routers import admin, alerts, attendance, auth, quiz
 
 # كل ميزة = router جديد. ضيفه هنا، ومفيش حاجة تانية تتغير.
-ROUTERS = [attendance, alerts, quiz]
+ROUTERS = [auth, admin, attendance, alerts, quiz]
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+
+access.load_roles()  # بيعمل roles.json بالأدوار الافتراضية لو مش موجود
 
 app = FastAPI(title="Attendance System")
 
@@ -24,6 +27,6 @@ def health():
     return {"ok": True, "time": datetime.now().strftime("%H:%M:%S")}
 
 
+# صور الغرباء بتتقدم من router التنبيهات (بتحتاج صلاحية)، مش من mount عام
 os.makedirs(UNKNOWN_DIR, exist_ok=True)
-app.mount("/media/unknown", StaticFiles(directory=UNKNOWN_DIR), name="unknown")
 app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

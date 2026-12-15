@@ -2,11 +2,17 @@ import { icon } from "./icons.js";
 import attendance from "./pages/attendance.js";
 import alerts from "./pages/alerts.js";
 import quiz from "./pages/quiz.js";
+import users from "./pages/users.js";
+import mine from "./pages/me.js";
 import { soon } from "./pages/soon.js";
+import { api, can, esc } from "./util.js";
+
+// بيرجع بياناتي وصلاحياتي. لو مش مسجل دخول، api() بيودّيك صفحة الدخول.
+const me = await api("/api/me");
 
 // ===== سجل الصفحات =====
 // كل ميزة جديدة = صفحة هنا. ترتيبها هو ترتيبها في القايمة الجانبية.
-const PAGES = [
+const ALL_PAGES = [
   attendance,
   alerts,
   soon({
@@ -30,7 +36,20 @@ const PAGES = [
     description: "تقرير بعد كل محاضرة.",
     items: ["ملخص الحضور والانتباه والفهم", "توصيات للدكتور"],
   }),
+  users,
+  mine,
 ];
+
+// كل صفحة بتظهر لمين. "*" = الأدمن بس. (السيرفر هو اللي بيفرض الصلاحية فعلاً، ده بس للقايمة)
+const NEEDS = {
+  attendance: "attendance:read",
+  alerts: "alerts:read",
+  quiz: "quiz:take",
+  users: ["users:manage", "roles:manage"],
+  me: "self:read",
+};
+const PAGES = ALL_PAGES.filter((p) => can(me, NEEDS[p.id] ?? "*"));
+const ROLE_TEXT = { admin: "أدمن", leader: "ليدر", user: "مستخدم" };
 
 const REFRESH_MS = 2000;
 const $ = (selector) => document.querySelector(selector);
@@ -63,8 +82,14 @@ async function render(animate) {
 
   if (page.endpoint) {
     try {
-      data = await (await fetch(page.endpoint)).json();
+      const response = await fetch(page.endpoint);
       setStatus(true);
+      if (response.status === 401) return location.replace("/login.html");
+      if (response.status === 403) {
+        view.innerHTML = `<div class="empty">${icon("alerts")}<h2>مفيش عندك صلاحية للصفحة دي</h2></div>`;
+        return;
+      }
+      data = await response.json();
     } catch {
       setStatus(false);
     }
@@ -75,7 +100,7 @@ async function render(animate) {
   lastJson = key;
 
   view.dataset.anim = animate ? "on" : "off";
-  view.innerHTML = page.render(data);
+  view.innerHTML = page.render(data, me);
 }
 
 // ===== التنقل بين الصفحات =====
@@ -111,6 +136,25 @@ setInterval(() => {
   $("#clock").textContent = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }, 1000);
 
+// ===== المستخدم الحالي وتسجيل الخروج =====
+$("#who").innerHTML = `<b>${esc(me.name)}</b><small>${esc(ROLE_TEXT[me.role] || me.role)}</small>`;
+$("#logout").innerHTML = `${icon("logout")}<span>تسجيل الخروج</span>`;
+$("#logout").addEventListener("click", async () => {
+  await fetch("/api/auth/logout", { method: "POST" });
+  location.replace("/login.html");
+});
+
+// الصفحات اللي بتغير بيانات بتطلب إعادة رسم فورية
+window.addEventListener("refresh", () => {
+  lastJson = "";
+  if (current) render(false);
+});
+
 // ===== تشغيل =====
-go(pageFromHash());
-setInterval(() => current && render(false), REFRESH_MS);
+if (PAGES.length) {
+  go(pageFromHash());
+  setInterval(() => current && render(false), REFRESH_MS);
+} else {
+  $("#page-title").textContent = "";
+  view.innerHTML = `<div class="empty">${icon("alerts")}<h2>حسابك مفيهوش صلاحيات لسه</h2><p>كلم الأدمن.</p></div>`;
+}
