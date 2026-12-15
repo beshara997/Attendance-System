@@ -10,7 +10,7 @@ UNKNOWN_DIR = os.path.join(PROJECT_DIR, "attendance files", "unknown")
 EVENTS_FILE = os.path.join(PROJECT_DIR, "attendance files", "events.csv")
 
 # ===== CAMERA =====
-STREAM_URL = "http://192.168.1.44:8080/video"
+STREAM_URL = "http://192.168.1.128:8080/video"
 
 # ===== RECOGNITION =====
 THRESHOLD = 0.4        # أقل من كده = unknown
