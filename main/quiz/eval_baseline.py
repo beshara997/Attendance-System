@@ -26,6 +26,8 @@ def main():
     start = time.time()
 
     for number, item in enumerate(answers, 1):
+        if number > 1:
+            time.sleep(7)
         try:
             reply = grader.ask_llm(question, item["answer"])
         except Exception as error:

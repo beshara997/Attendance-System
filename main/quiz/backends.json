@@ -1,5 +1,5 @@
 {
-  "active": "qwen_local",
+  "active": "groq",
   "backends": {
     "qwen_local": {
       "url": "http://localhost:11434/v1",
