@@ -60,7 +60,9 @@ function resultsScreen() {
   const score = state.results.reduce((sum, r) => sum + r.score, 0);
   const max = state.results.reduce((sum, r) => sum + r.max, 0);
   return `<div class="quiz-results">
-    <div class="card quiz-total">نتيجتك: ${score} / ${max}</div>
+    <div class="card quiz-total">نتيجتك: ${score} / ${max}
+      ${state.attempt?.final !== undefined ? `<p>المحاولة رقم ${state.attempt.number} · الدرجة النهائية: ${state.attempt.final}% (أقصى درجة للمحاولة دي ${state.attempt.cap}%)</p>` : ""}
+    </div>
     ${state.results.map(resultCard).join("")}
     <div class="quiz-actions">
       <button type="button" class="btn" data-action="edit">عدّل إجاباتي</button>
@@ -102,6 +104,7 @@ async function start() {
   // لو الطالب امتحن قبل كده، نفتحله صفحة أخطائه
   state.answers = attempt ? { ...attempt.answers } : {};
   state.results = attempt ? attempt.results : [];
+  state.attempt = attempt;
   state.screen = attempt ? "results" : "questions";
 }
 
@@ -112,6 +115,7 @@ async function send() {
     body: JSON.stringify({ student_id: state.studentId, answers: state.answers }),
   });
   state.results = attempt.results;
+  state.attempt = attempt;
   state.screen = "results";
 }
 

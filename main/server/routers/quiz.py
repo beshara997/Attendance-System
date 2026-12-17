@@ -7,7 +7,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from quiz import generator, grader
 from server.routers import tutorials
@@ -200,6 +200,22 @@ def manage_generate(data: GenerateRequest, user=Depends(auth.require("quiz:manag
         raise HTTPException(502, "التوليد فشل، شوف الترمنال") from error
     save_questions(questions)
     return {"added": added}
+
+class QuizSettings(BaseModel):
+    penalty_per_attempt: int = Field(ge=0, le=100)
+    min_cap: int = Field(ge=0, le=100)
+
+
+@router.get("/manage/settings")
+def manage_get_settings(user=Depends(auth.require("quiz:manage"))):
+    return load_settings()
+
+
+@router.put("/manage/settings")
+def manage_put_settings(data: QuizSettings, user=Depends(auth.require("quiz:manage"))):
+    settings = {"penalty_per_attempt": data.penalty_per_attempt, "min_cap": data.min_cap}
+    SETTINGS_FILE.write_text(json.dumps(settings, indent=2), encoding="utf-8")
+    return settings
 
 @router.get("/tutorial", response_class=HTMLResponse)
 def get_tutorial(user=Depends(auth.require("quiz:take"))):
