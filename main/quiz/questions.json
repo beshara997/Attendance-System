@@ -2,22 +2,22 @@
   {"id": "q1", "type": "essay", "section": 2,
    "question": "Why do neural networks need non-linear activation functions?",
    "points": [
-     {"text": "Stacked linear layers equal one linear layer", "marks": 4},
-     {"text": "Non-linearity allows learning complex patterns", "marks": 4},
-     {"text": "An example such as ReLU and why it is used", "marks": 2}]},
+     {"text": "Stacked linear layers equal one linear layer", "marks": 4, "topic": "تأثير تكديس الطبقات الخطية"},
+     {"text": "Non-linearity allows learning complex patterns", "marks": 4, "topic": "قدرة الشبكة على تعلّم الأنماط المعقدة"},
+     {"text": "An example such as ReLU and why it is used", "marks": 2, "topic": "مثال على دالة تنشيط وسبب استخدامها"}]},
   {"id": "q2", "type": "essay", "section": 3,
    "question": "Explain how a neural network learns during training.",
    "points": [
-     {"text": "Forward pass produces a prediction", "marks": 2},
-     {"text": "Loss function measures the error", "marks": 2},
-     {"text": "Backpropagation computes the gradients", "marks": 3},
-     {"text": "Optimizer updates the weights repeatedly", "marks": 3}]},
+     {"text": "Forward pass produces a prediction", "marks": 2, "topic": "مرحلة الـ Forward pass"},
+     {"text": "Loss function measures the error", "marks": 2, "topic": "قياس الخطأ"},
+     {"text": "Backpropagation computes the gradients", "marks": 3, "topic": "دور الـ Backpropagation بالظبط"},
+     {"text": "Optimizer updates the weights repeatedly", "marks": 3, "topic": "دور الـ Optimizer"}]},
   {"id": "q3", "type": "essay", "section": 4,
    "question": "What is overfitting, how do you detect it, and how can you reduce it?",
    "points": [
-     {"text": "Good on training data, poor on new data", "marks": 3},
-     {"text": "Detected by the gap between training and validation", "marks": 3},
-     {"text": "At least two ways to reduce it", "marks": 4}]},
+     {"text": "Good on training data, poor on new data", "marks": 3, "topic": "تعريف الـ Overfitting"},
+     {"text": "Detected by the gap between training and validation", "marks": 3, "topic": "طريقة اكتشافه"},
+     {"text": "At least two ways to reduce it", "marks": 4, "topic": "طرق تقليله"}]},
   {"id": "q4", "type": "choice", "section": 5,
    "question": "What is the main advantage of convolutional layers over fully connected layers for images?",
    "options": {"A": "They need no training",
@@ -28,5 +28,10 @@
   {"id": "q5", "type": "choice", "section": 6,
    "question": "Which activation is typically used in the output layer for single-label multi-class classification?",
    "options": {"A": "ReLU", "B": "Sigmoid", "C": "Softmax", "D": "Tanh"},
-   "answer": "C"}
+   "answer": "C"},
+  {"id": "q6", "type": "essay", "section": 1,
+   "question": "How does the Attendance System protect user passwords?",
+   "points": [
+     {"text": "Passwords are hashed with PBKDF2 and a random salt, never stored as plain text", "marks": 5, "topic": "طريقة تخزين كلمات السر"},
+     {"text": "The hashes are kept in users.json inside 'attendance files', which is in .gitignore so it is not uploaded to GitHub", "marks": 5, "topic": "مكان حفظ الـ hashes وحمايتها من الرفع"}]}
 ]

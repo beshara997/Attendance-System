@@ -9,7 +9,7 @@ const esc = (text) =>
 function startScreen() {
   return `
     <form class="card quiz-start rise" style="--i:0">
-      <div class="empty">${icon("quiz")}<h2>اختبار الفهم</h2><p>3 أسئلة مقالي و 2 اختيار من متعدد.</p></div>
+      <div class="empty">${icon("quiz")}<h2>اختبار الفهم</h2><p>أسئلة مقالي واختيار من متعدد، والتصحيح بيطلعلك الناقص في كل إجابة.</p></div>
       <input class="field" name="student" placeholder="رقم الطالب" value="${esc(state.studentId)}" required>
       <button class="btn">ابدأ الكويز</button>
     </form>`;
@@ -40,10 +40,11 @@ function questionsScreen() {
 
 function resultCard(r, i) {
   const ok = r.score === r.max;
+  const weak = r.weak || [];
   const missing = ok ? "" : `
-    <b>الناقص:</b>
-    <ul dir="ltr">${r.missing.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
-    <button type="button" class="btn" data-action="study" data-section="${r.section}">ذاكر القسم ${r.section}</button>`;
+    <b>غلطت أو ناقص عندك في:</b>
+    <ul>${weak.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+    <p>راجع القسم ${esc(r.section)}.</p>`;
   return `
     <div class="card quiz-result ${ok ? "ok" : ""}">
       <h2 dir="ltr">Q${i + 1}. ${esc(r.question)}</h2>

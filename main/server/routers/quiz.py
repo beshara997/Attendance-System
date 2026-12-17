@@ -1,7 +1,9 @@
 import json
 import logging
+import os
 from datetime import datetime
 from pathlib import Path
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
@@ -23,6 +25,20 @@ class Submission(BaseModel):
     answers: dict[str, str]
 
 
+class Point(BaseModel):
+    text: str
+    marks: int = 1
+
+
+class NewQuestion(BaseModel):
+    type: Literal["essay", "choice"]
+    section: int
+    question: str
+    points: Optional[list[Point]] = None     # للمقالي
+    options: Optional[dict[str, str]] = None  # للاختيار من متعدد
+    answer: Optional[str] = None              # مفتاح الإجابة الصح للاختيار
+
+
 def effective_student(user, requested):
     """اللي معاه quiz:manage بيحل بأي رقم. غيره بيحل برقمه المربوط بحسابه بس."""
     if auth.has(user["permissions"], "quiz:manage"):
@@ -36,16 +52,83 @@ def load_questions():
     return json.loads(QUESTIONS_FILE.read_text(encoding="utf-8"))
 
 
+def save_questions(questions):
+    # بنكتب في ملف مؤقت الأول عشان الأصلي ميبوظش لو حصل خطأ في النص
+    temp = QUESTIONS_FILE.with_suffix(".tmp")
+    temp.write_text(json.dumps(questions, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(temp, QUESTIONS_FILE)
+
+
 def save_attempt(attempt):
     ATTEMPTS_FILE.parent.mkdir(parents=True, exist_ok=True)
     with ATTEMPTS_FILE.open("a", encoding="utf-8") as f:
         f.write(json.dumps(attempt, ensure_ascii=False) + "\n")
+
+def for_student(user, attempt):
+    """الطالب ميشوفش نص النقط الصح ولا ملاحظة الـ AI. بس اللي معاه quiz:manage بيشوف كل حاجة."""
+    if not attempt or not attempt.get("results") or auth.has(user["permissions"], "quiz:manage"):
+        return attempt
+    hidden = [{k: v for k, v in r.items() if k not in ("missing", "feedback")} for r in attempt["results"]]
+    return {**attempt, "results": hidden}
+
+def next_id(questions):
+    numbers = [int(q["id"][1:]) for q in questions if q["id"][1:].isdigit()]
+    return f"q{max(numbers, default=0) + 1}"
+
+
+def build_question(data, questions):
+    """بتتأكد إن السؤال سليم وبترجعه بالشكل اللي الكويز فاهمه."""
+    if not data.question.strip():
+        raise HTTPException(400, "نص السؤال فاضي")
+    question = {"id": next_id(questions), "type": data.type,
+                "section": data.section, "question": data.question.strip()}
+    if data.type == "essay":
+        points = [p for p in (data.points or []) if p.text.strip()]
+        if not points:
+            raise HTTPException(400, "السؤال المقالي لازم يكون فيه نقطة واحدة على الأقل")
+        if any(p.marks < 1 for p in points):
+            raise HTTPException(400, "درجة كل نقطة لازم تكون 1 أو أكتر")
+        question["points"] = [{"text": p.text.strip(), "marks": p.marks} for p in points]
+    else:
+        options = {k: v.strip() for k, v in (data.options or {}).items() if v.strip()}
+        if len(options) < 2:
+            raise HTTPException(400, "الاختيار من متعدد لازم يكون فيه اختيارين على الأقل")
+        if data.answer not in options:
+            raise HTTPException(400, "الإجابة الصح لازم تكون واحدة من الاختيارات")
+        question["options"] = options
+        question["answer"] = data.answer
+    return question
 
 
 @router.get("/questions")
 def get_questions(user=Depends(auth.require("quiz:take"))):
     safe_keys = ("id", "type", "question", "options")
     return [{k: q[k] for k in safe_keys if k in q} for q in load_questions()]
+
+
+# ===== إدارة الأسئلة (للأدمن بس) =====
+@router.get("/manage/questions")
+def manage_list(user=Depends(auth.require("quiz:manage"))):
+    return load_questions()  # كاملة، بالإجابات والنقط
+
+
+@router.post("/manage/questions")
+def manage_add(data: NewQuestion, user=Depends(auth.require("quiz:manage"))):
+    questions = load_questions()
+    question = build_question(data, questions)
+    questions.append(question)
+    save_questions(questions)
+    return {"question": question}
+
+
+@router.delete("/manage/questions/{question_id}")
+def manage_delete(question_id: str, user=Depends(auth.require("quiz:manage"))):
+    questions = load_questions()
+    left = [q for q in questions if q["id"] != question_id]
+    if len(left) == len(questions):
+        raise HTTPException(404, "السؤال مش موجود")
+    save_questions(left)
+    return {"deleted": question_id}
 
 
 @router.get("/tutorial", response_class=HTMLResponse)
@@ -62,7 +145,7 @@ def last_attempt(student_id: str, user=Depends(auth.require("quiz:take"))):
             attempt = json.loads(line)
             if attempt["student_id"] == student_id and attempt.get("results"):
                 found = attempt
-    return {"attempt": found}
+    return {"attempt": for_student(user, found)}
 
 
 @router.post("/submit")
@@ -81,4 +164,4 @@ def submit(data: Submission, user=Depends(auth.require("quiz:take"))):
         save_attempt(attempt)  # الإجابات متضيعش حتى لو التقييم فشل
         raise HTTPException(502, "grading failed") from error
     save_attempt(attempt)
-    return {"attempt": attempt}
+    return {"attempt": for_student(user, attempt)}
