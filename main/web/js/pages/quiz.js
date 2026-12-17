@@ -33,6 +33,7 @@ function question(q, i) {
 
 function questionsScreen() {
   return `<form class="quiz-form">
+    <a class="btn" href="#/tutorials" target="_blank">التوتوريالز</a>
     ${state.questions.map(question).join("")}
     <button class="btn">إرسال الإجابات</button>
   </form>`;
@@ -61,7 +62,10 @@ function resultsScreen() {
   return `<div class="quiz-results">
     <div class="card quiz-total">نتيجتك: ${score} / ${max}</div>
     ${state.results.map(resultCard).join("")}
-    <div class="quiz-actions"><button type="button" class="btn" data-action="edit">عدّل إجاباتي</button></div>
+    <div class="quiz-actions">
+      <button type="button" class="btn" data-action="edit">عدّل إجاباتي</button>
+      <a class="btn" href="#/tutorials" target="_blank">التوتوريالز</a>
+    </div>
   </div>`;
 }
 

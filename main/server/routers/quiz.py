@@ -28,6 +28,7 @@ class Submission(BaseModel):
 class Point(BaseModel):
     text: str
     marks: int = 1
+    topic: str = ""
 
 
 class NewQuestion(BaseModel):
@@ -88,7 +89,7 @@ def build_question(data, questions):
             raise HTTPException(400, "السؤال المقالي لازم يكون فيه نقطة واحدة على الأقل")
         if any(p.marks < 1 for p in points):
             raise HTTPException(400, "درجة كل نقطة لازم تكون 1 أو أكتر")
-        question["points"] = [{"text": p.text.strip(), "marks": p.marks} for p in points]
+        question["points"] = [{"text": p.text.strip(), "marks": p.marks, "topic": p.topic.strip()} for p in points]
     else:
         options = {k: v.strip() for k, v in (data.options or {}).items() if v.strip()}
         if len(options) < 2:
@@ -120,6 +121,17 @@ def manage_add(data: NewQuestion, user=Depends(auth.require("quiz:manage"))):
     save_questions(questions)
     return {"question": question}
 
+@router.put("/manage/questions/{question_id}")
+def manage_edit(question_id: str, data: NewQuestion, user=Depends(auth.require("quiz:manage"))):
+    questions = load_questions()
+    index = next((i for i, q in enumerate(questions) if q["id"] == question_id), None)
+    if index is None:
+        raise HTTPException(404, "السؤال مش موجود")
+    question = build_question(data, questions)
+    question["id"] = question_id
+    questions[index] = question
+    save_questions(questions)
+    return {"question": question}
 
 @router.delete("/manage/questions/{question_id}")
 def manage_delete(question_id: str, user=Depends(auth.require("quiz:manage"))):

@@ -3,6 +3,8 @@ import attendance from "./pages/attendance.js";
 import alerts from "./pages/alerts.js";
 import quiz from "./pages/quiz.js";
 import quizadmin from "./pages/quizadmin.js";
+import tutorialsadmin from "./pages/tutorialsadmin.js";
+import tutorials from "./pages/tutorials.js";
 import users from "./pages/users.js";
 import mine from "./pages/me.js";
 import { soon } from "./pages/soon.js";
@@ -28,6 +30,8 @@ const ALL_PAGES = [
   }),
   quiz,
     quizadmin,
+    tutorialsadmin,
+    tutorials,
   soon({
     id: "behavior", title: "الانتباه", iconName: "behavior",
     description: "مؤشرات انتباه بالكاميرا (YOLO).",
@@ -48,6 +52,8 @@ const NEEDS = {
   alerts: "alerts:read",
   quiz: "quiz:take",
     quizadmin: "quiz:manage",
+    tutorialsadmin: "quiz:manage",
+    tutorials: "quiz:take",
   users: ["users:manage", "roles:manage"],
   me: "self:read",
 };
