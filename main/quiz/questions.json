@@ -134,5 +134,59 @@
         "topic": "فحص الصلاحيات"
       }
     ]
+  },
+  {
+    "id": "q10",
+    "type": "essay",
+    "section": 1,
+    "question": "Explain the security and session management mechanisms implemented in the Attendance System.",
+    "points": [
+      {
+        "text": "Passwords are hashed using PBKDF2 with a random salt, never stored in plain text.",
+        "marks": 2,
+        "topic": "تجزئة كلمة المرور"
+      },
+      {
+        "text": "User accounts are stored in users.json inside the “attendance files” folder, which is excluded via .gitignore.",
+        "marks": 2,
+        "topic": "تخزين الحسابات"
+      },
+      {
+        "text": "The server validates the user’s permissions on every protected request.",
+        "marks": 2,
+        "topic": "التحقق من الصلاحيات"
+      },
+      {
+        "text": "Sessions reside only in server memory, so a server restart logs all users out.",
+        "marks": 2,
+        "topic": "إدارة الجلسات"
+      }
+    ]
+  },
+  {
+    "id": "q11",
+    "type": "choice",
+    "section": 1,
+    "question": "Which file contains the user account data for the Attendance System?",
+    "options": {
+      "A": "users.json",
+      "B": "config.yaml",
+      "C": "database.db",
+      "D": "sessions.txt"
+    },
+    "answer": "A"
+  },
+  {
+    "id": "q13",
+    "type": "choice",
+    "section": 1,
+    "question": "Which hashing algorithm is used for passwords in the Attendance System?",
+    "options": {
+      "A": "SHA-256",
+      "B": "bcrypt",
+      "C": "PBKDF2",
+      "D": "MD5"
+    },
+    "answer": "C"
   }
 ]

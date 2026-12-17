@@ -9,7 +9,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
-from quiz import grader
+from quiz import generator, grader
+from server.routers import tutorials
 from server import auth
 
 MAIN_DIR = Path(__file__).resolve().parents[2]
@@ -39,6 +40,10 @@ class NewQuestion(BaseModel):
     options: Optional[dict[str, str]] = None  # للاختيار من متعدد
     answer: Optional[str] = None              # مفتاح الإجابة الصح للاختيار
 
+class GenerateRequest(BaseModel):
+    tutorial_id: str
+    essay: int = 2
+    choice: int = 2
 
 def effective_student(user, requested):
     """اللي معاه quiz:manage بيحل بأي رقم. غيره بيحل برقمه المربوط بحسابه بس."""
@@ -142,6 +147,31 @@ def manage_delete(question_id: str, user=Depends(auth.require("quiz:manage"))):
     save_questions(left)
     return {"deleted": question_id}
 
+@router.post("/manage/generate")
+def manage_generate(data: GenerateRequest, user=Depends(auth.require("quiz:manage"))):
+    tutorial = next((t for t in tutorials.load() if t["id"] == data.tutorial_id), None)
+    if tutorial is None:
+        raise HTTPException(404, "التوتوريال مش موجود")
+    if not (0 <= data.essay <= 10 and 0 <= data.choice <= 10 and data.essay + data.choice > 0):
+        raise HTTPException(400, "كل نوع من 0 لـ 10، ولازم سؤال واحد على الأقل")
+    try:
+        questions = load_questions()
+        items = generator.generate(tutorial["content"], data.essay, data.choice,
+                                   [q["question"] for q in questions])
+        if not items:
+            raise HTTPException(400, "مفيش أسئلة جديدة في المادة دي، زوّد محتوى التوتوريال")
+        added = []
+        for item in items:
+            question = build_question(NewQuestion(section=tutorial.get("section") or 1, **item), questions)
+            questions.append(question)
+            added.append(question)
+    except HTTPException:
+        raise
+    except Exception as error:
+        logging.exception("quiz generation failed")
+        raise HTTPException(502, "التوليد فشل، شوف الترمنال") from error
+    save_questions(questions)
+    return {"added": added}
 
 @router.get("/tutorial", response_class=HTMLResponse)
 def get_tutorial(user=Depends(auth.require("quiz:take"))):

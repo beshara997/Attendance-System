@@ -2,7 +2,7 @@
   {
     "id": "t1",
     "title": "اول توتوريال",
-    "content": "محتوى اول توتوريال للطلبة ",
+    "content": "The Attendance System uses a FastAPI server that serves both the web pages and the API.\nPasswords are hashed with PBKDF2 and a random salt, and are never stored as plain text.\nUser accounts are kept in users.json inside the \"attendance files\" folder, which is listed in .gitignore.\nThe server checks the user's permissions on every protected request.\nSessions are kept in server memory, so restarting the server logs everyone out.",
     "section": null,
     "published": true
   }

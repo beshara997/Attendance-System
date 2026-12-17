@@ -1,14 +1,15 @@
 import { api, esc } from "../util.js";
+import { loadGenerator } from "./quizgen.js";
 
 const state = { questions: [], type: "essay", message: "", error: "", editing: null };
 
-function questionCard(q) {
+function questionCard(q, i) {
   const body = q.type === "essay"
     ? `<ul dir="ltr">${q.points.map((p) => `<li>${esc(p.text)} <b>(${p.marks})</b> <small>${p.topic ? "· " + esc(p.topic) : ""}</small></li>`).join("")}</ul>`
     : `<ul dir="ltr">${Object.entries(q.options).map(([k, t]) => `<li>${q.answer === k ? "✓ " : ""}<b>${k})</b> ${esc(t)}</li>`).join("")}</ul>`;
   return `
     <div class="card quiz-q">
-      <h2 dir="ltr">${esc(q.id)} · ${esc(q.question)}</h2>
+      <h2 dir="ltr">Q${i + 1} (${esc(q.id)}) · ${esc(q.question)}</h2>
       <small>قسم ${esc(q.section)} · ${q.type === "essay" ? "مقالي" : "اختيار من متعدد"}</small>
       ${body}
       <button type="button" class="btn" data-edit="${esc(q.id)}">تعديل</button>
@@ -155,7 +156,7 @@ export default {
   icon: "quiz",
 
   render() {
-    setTimeout(load, 0);
-    return `<div id="quizadmin">${screen()}</div>`;
+    setTimeout(() => { load(); loadGenerator(load); }, 0);
+    return `<div id="quizgen"></div><div id="quizadmin">${screen()}</div>`;
   },
 };
