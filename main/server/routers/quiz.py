@@ -17,7 +17,8 @@ MAIN_DIR = Path(__file__).resolve().parents[2]
 QUESTIONS_FILE = MAIN_DIR / "quiz" / "questions.json"
 TUTORIAL_FILE = MAIN_DIR / "quiz" / "tutorial.html"
 ATTEMPTS_FILE = MAIN_DIR.parent / "attendance files" / "quiz" / "attempts.jsonl"
-
+SETTINGS_FILE = MAIN_DIR / "quiz" / "settings.json"
+DEFAULT_SETTINGS = {"penalty_per_attempt": 5, "min_cap": 0}
 router = APIRouter(prefix="/quiz")
 
 
@@ -69,6 +70,33 @@ def save_attempt(attempt):
     ATTEMPTS_FILE.parent.mkdir(parents=True, exist_ok=True)
     with ATTEMPTS_FILE.open("a", encoding="utf-8") as f:
         f.write(json.dumps(attempt, ensure_ascii=False) + "\n")
+
+def load_settings():
+    settings = dict(DEFAULT_SETTINGS)
+    if SETTINGS_FILE.exists():
+        settings.update(json.loads(SETTINGS_FILE.read_text(encoding="utf-8")))
+    return settings
+
+
+def count_attempts(student_id):
+    """عدد المحاولات اللي اتصححت للطالب ده قبل كده."""
+    count = 0
+    if ATTEMPTS_FILE.exists():
+        for line in ATTEMPTS_FILE.read_text(encoding="utf-8").splitlines():
+            attempt = json.loads(line)
+            if attempt["student_id"] == student_id and attempt.get("results"):
+                count += 1
+    return count
+
+
+def add_final(attempt, number):
+    """بتحسب سقف المحاولة والدرجة النهائية وتضيفهم للمحاولة."""
+    settings = load_settings()
+    score = sum(r["score"] for r in attempt["results"])
+    total = sum(r["max"] for r in attempt["results"])
+    cap = max(settings["min_cap"], 100 - settings["penalty_per_attempt"] * (number - 1))
+    percent = round(score / total * 100, 1) if total else 0
+    attempt.update(number=number, cap=cap, percent=percent, final=min(percent, cap))
 
 def for_student(user, attempt):
     """الطالب ميشوفش نص النقط الصح ولا ملاحظة الـ AI. بس اللي معاه quiz:manage بيشوف كل حاجة."""
@@ -205,5 +233,6 @@ def submit(data: Submission, user=Depends(auth.require("quiz:take"))):
         logging.exception("quiz grading failed")
         save_attempt(attempt)  # الإجابات متضيعش حتى لو التقييم فشل
         raise HTTPException(502, "grading failed") from error
+    add_final(attempt, count_attempts(student_id) + 1)
     save_attempt(attempt)
     return {"attempt": for_student(user, attempt)}
