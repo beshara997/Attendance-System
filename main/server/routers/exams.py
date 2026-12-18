@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 from database import db
 from server import auth
-
+from quiz import grader
 router = APIRouter(prefix="/exams")
 
 
@@ -256,3 +256,105 @@ def start_attempt(exam_id: int, student_id: str = "", user=Depends(auth.require(
              deadline.isoformat(timespec="seconds")))
         return {"attempt_id": cur.lastrowid, "number": used + 1,
                 "deadline_at": deadline.isoformat(timespec="seconds")}
+
+
+class Submission(BaseModel):
+    answers: dict[str, str] = {}      # رقم السؤال -> إجابة الطالب
+
+
+@router.post("/attempts/{attempt_id}/submit")
+def submit_attempt(attempt_id: int, data: Submission, user=Depends(auth.require("quiz:take"))):
+    with db.session() as conn:
+        attempt = conn.execute("SELECT * FROM attempts WHERE id = ?", (attempt_id,)).fetchone()
+        if attempt is None:
+            raise HTTPException(404, "المحاولة مش موجودة")
+        if not auth.has(user["permissions"], "quiz:manage") and attempt["student_id"] != user["student_id"]:
+            raise HTTPException(403, "المحاولة دي مش بتاعتك")
+        if attempt["submitted_at"]:
+            raise HTTPException(400, "المحاولة اتسلمت قبل كده")
+        now = datetime.now()
+        if now > datetime.fromisoformat(attempt["deadline_at"]) + timedelta(seconds=5):
+            raise HTTPException(400, "الوقت خلص")
+        exam = conn.execute("SELECT status FROM exams WHERE id = ?", (attempt["exam_id"],)).fetchone()
+        if exam["status"] != "published":
+            raise HTTPException(400, "الامتحان اتقفل")
+        cap = conn.execute("SELECT cap FROM exam_caps WHERE exam_id = ? AND attempt_number = ?",
+                           (attempt["exam_id"], attempt["number"])).fetchone()["cap"]
+
+        graded = []
+        total_score = total_max = 0
+        try:
+            for q in conn.execute("SELECT * FROM questions WHERE exam_id = ? ORDER BY position",
+                                  (attempt["exam_id"],)).fetchall():
+                pts = conn.execute("SELECT id, text, marks, hint FROM points WHERE question_id = ? "
+                                   "ORDER BY position", (q["id"],)).fetchall()
+                item = {"id": q["id"], "question": q["text"], "section": q["topic_id"],
+                        "type": q["type"], "answer": q["answer"],
+                        "points": [{"text": p["text"], "marks": p["marks"], "topic": p["hint"]} for p in pts]}
+                answer = data.answers.get(str(q["id"]), "")
+                result = grader.grade(item, answer)
+                graded.append((q, pts, answer, result))
+                total_score += result["score"]
+                total_max += result["max"]
+        except Exception as error:
+            import logging; logging.exception("grading failed")
+            raise HTTPException(502, "التصحيح فشل، شوف التيرمنال") from error
+
+        for q, pts, answer, result in graded:
+            conn.execute(
+                "INSERT INTO attempt_answers (attempt_id, question_id, answer, score, max, feedback) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (attempt_id, q["id"], answer, result["score"], result["max"], result["feedback"]))
+            if q["type"] == "essay":
+                missing = list(result["missing"])
+                for p in pts:
+                    covered = 1
+                    if p["text"] in missing:
+                        missing.remove(p["text"])
+                        covered = 0
+                    conn.execute("INSERT INTO attempt_points (attempt_id, point_id, covered) VALUES (?, ?, ?)",
+                                 (attempt_id, p["id"], covered))
+
+        percent = round(total_score / total_max * 100, 1) if total_max else 0
+        final = min(percent, cap)
+        conn.execute("UPDATE attempts SET submitted_at = ?, percent = ?, cap = ?, final = ? WHERE id = ?",
+                     (now.isoformat(timespec="seconds"), percent, cap, final, attempt_id))
+    return {"number": attempt["number"], "percent": percent, "cap": cap, "final": final}
+
+
+@router.get("/{exam_id}/scores")
+def exam_scores(exam_id: int, user=Depends(auth.require("quiz:manage"))):
+    with db.session() as conn:
+        rows = conn.execute(
+            "SELECT s.student_id AS id, s.name, b.best, b.attempts FROM best_scores b "
+            "JOIN students s ON s.student_id = b.student_id "
+            "WHERE b.exam_id = ? ORDER BY b.best DESC", (exam_id,)).fetchall()
+    return [dict(r) for r in rows]
+
+
+@router.get("/attempts/{attempt_id}/result")
+def attempt_result(attempt_id: int, user=Depends(auth.require("quiz:take"))):
+    with db.session() as conn:
+        attempt = conn.execute("SELECT * FROM attempts WHERE id = ?", (attempt_id,)).fetchone()
+        if attempt is None:
+            raise HTTPException(404, "المحاولة مش موجودة")
+        if not auth.has(user["permissions"], "quiz:manage") and attempt["student_id"] != user["student_id"]:
+            raise HTTPException(403, "المحاولة دي مش بتاعتك")
+        if not attempt["submitted_at"]:
+            raise HTTPException(400, "المحاولة لسه ما اتسلمتش")
+        answers = conn.execute("SELECT question_id, answer FROM attempt_answers WHERE attempt_id = ?",
+                               (attempt_id,)).fetchall()
+        weak = conn.execute(
+            "SELECT p.question_id, COALESCE(NULLIF(p.hint, ''), 'النقطة رقم ' || p.position) AS hint "
+            "FROM attempt_points ap JOIN points p ON p.id = ap.point_id "
+            "JOIN questions q ON q.id = p.question_id "
+            "WHERE ap.attempt_id = ? AND ap.covered = 0 ORDER BY q.position, p.position",
+            (attempt_id,)).fetchall()
+        wrong_choice = conn.execute(
+            "SELECT a.question_id FROM attempt_answers a JOIN questions q ON q.id = a.question_id "
+            "WHERE a.attempt_id = ? AND q.type = 'choice' AND a.score = 0", (attempt_id,)).fetchall()
+    hints = [{"question_id": w["question_id"], "hint": w["hint"]} for w in weak]
+    hints += [{"question_id": c["question_id"], "hint": "الإجابة اللي اخترتها مش صح"} for c in wrong_choice]
+    return {"number": attempt["number"], "percent": attempt["percent"], "cap": attempt["cap"],
+            "final": attempt["final"], "weak": hints,
+            "answers": {str(a["question_id"]): a["answer"] for a in answers}}

@@ -3,6 +3,7 @@ import attendance from "./pages/attendance.js";
 import alerts from "./pages/alerts.js";
 import quiz from "./pages/quiz.js";
 import quizadmin from "./pages/quizadmin.js";
+import exams from "./pages/exams.js";
 import tutorialsadmin from "./pages/tutorialsadmin.js";
 import tutorials from "./pages/tutorials.js";
 import users from "./pages/users.js";
@@ -30,6 +31,7 @@ const ALL_PAGES = [
   }),
   quiz,
     quizadmin,
+    exams,
     tutorialsadmin,
     tutorials,
   soon({
@@ -52,6 +54,7 @@ const NEEDS = {
   alerts: "alerts:read",
   quiz: "quiz:take",
     quizadmin: "quiz:manage",
+    exams: "quiz:manage",
     tutorialsadmin: "quiz:manage",
     tutorials: "quiz:take",
   users: ["users:manage", "roles:manage"],
