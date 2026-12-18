@@ -7,10 +7,10 @@ from fastapi.staticfiles import StaticFiles
 
 from config import UNKNOWN_DIR
 from server import auth as access
-from server.routers import admin, alerts, attendance, auth, quiz, tutorials
+from server.routers import admin, alerts, attendance, auth, exams, quiz, tutorials
 
 # كل ميزة = router جديد. ضيفه هنا، ومفيش حاجة تانية تتغير.
-ROUTERS = [auth, admin, attendance, alerts, quiz, tutorials]
+ROUTERS = [auth, admin, attendance, alerts, quiz, tutorials, exams]
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
 access.load_roles()  # بيعمل roles.json بالأدوار الافتراضية لو مش موجود
