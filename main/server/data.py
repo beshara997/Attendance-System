@@ -5,6 +5,7 @@ import os
 from datetime import datetime
 
 from config import ATTENDANCE_DIR, EVENTS_FILE, UNKNOWN_DIR
+from database import db   # مع باقي الـimports فوق
 
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png")
 
@@ -28,21 +29,34 @@ def _parse_cell(value):
 
 
 def read_attendance():
-    fields, rows = _read_csv(os.path.join(ATTENDANCE_DIR, "attendance.csv"))
-    days = [c for c in fields if c not in ("id", "name")]
     today = datetime.now().strftime("%Y-%m-%d")
+    with db.session() as conn:
+        students = conn.execute(
+            "SELECT student_id, name FROM students ORDER BY student_id").fetchall()
+        previous = conn.execute(
+            "SELECT DISTINCT day FROM attendance WHERE day < ? ORDER BY day DESC LIMIT 6",
+            (today,)).fetchall()
+        days = sorted(r["day"] for r in previous) + [today]
+        marks = {
+            (r["student_id"], r["day"]): r["time"]
+            for r in conn.execute(
+                f"SELECT student_id, day, time FROM attendance WHERE day IN ({','.join('?' * len(days))})",
+                days)
+        }
 
-    students = []
-    for row in rows:
-        status, time_ = _parse_cell(row.get(today))
-        history = {day: _parse_cell(row.get(day))[0] for day in days[-7:]}
-        students.append({"id": row["id"], "name": row["name"],
-                         "status": status, "time": time_, "history": history})
+    rows = []
+    for s in students:
+        time_ = marks.get((s["student_id"], today))
+        rows.append({
+            "id": s["student_id"], "name": s["name"],
+            "status": "present" if time_ else "absent",
+            "time": time_ or "",
+            "history": {d: "present" if (s["student_id"], d) in marks else "absent" for d in days},
+        })
 
-    present = sum(1 for s in students if s["status"] == "present")
-    return {"today": today, "days": days[-7:], "students": students,
-            "present": present, "total": len(students)}
-
+    present = sum(1 for r in rows if r["status"] == "present")
+    return {"today": today, "days": days, "students": rows,
+            "present": present, "total": len(rows)}
 
 def unknown_images(label):
     folder = os.path.join(UNKNOWN_DIR, label)

@@ -8,7 +8,7 @@ ATTENDANCE_DIR = os.path.join(PROJECT_DIR, "attendance files", "known")
 LOG_DIR = os.path.join(PROJECT_DIR, "logs")
 UNKNOWN_DIR = os.path.join(PROJECT_DIR, "attendance files", "unknown")
 EVENTS_FILE = os.path.join(PROJECT_DIR, "attendance files", "events.csv")
-
+DB_FILE = os.path.join(PROJECT_DIR, "attendance files", "project.db")
 # ===== CAMERA =====
 STREAM_URL = "http://192.168.1.128:8080/video"
 

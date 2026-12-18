@@ -4,7 +4,7 @@ import cv2
 
 from attendance import Attendance
 from camera import LatestFrame
-from config import ATTENDANCE_DIR, STREAM_URL, setup_logging
+from config import STREAM_URL, setup_logging
 from recognizer import Recognizer, load_known, load_model
 from unknown_store import UnknownStore
 
@@ -47,10 +47,10 @@ def main():
         logging.error("مفيش أي صور صالحة في الـ dataset")
         raise RuntimeError("مفيش أي صور صالحة في الـ dataset")
 
-    attendance = Attendance(known, ATTENDANCE_DIR)
+    attendance = Attendance(known)
     unknown_store = UnknownStore()
     run_camera(app, known, attendance, unknown_store)
-    logging.info("الكشف: %s", attendance.path)
+    logging.info("الكاميرا اتقفلت")
 
 
 if __name__ == "__main__":
