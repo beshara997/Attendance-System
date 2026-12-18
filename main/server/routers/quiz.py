@@ -79,12 +79,16 @@ def load_settings():
 
 
 def count_attempts(student_id):
-    """عدد المحاولات اللي اتصححت للطالب ده قبل كده."""
+    """عدد المحاولات اللي اتصححت للطالب من بعد آخر تصفير."""
     count = 0
     if ATTEMPTS_FILE.exists():
         for line in ATTEMPTS_FILE.read_text(encoding="utf-8").splitlines():
             attempt = json.loads(line)
-            if attempt["student_id"] == student_id and attempt.get("results"):
+            if attempt["student_id"] != student_id:
+                continue
+            if attempt.get("reset"):
+                count = 0
+            elif attempt.get("results"):
                 count += 1
     return count
 
@@ -216,6 +220,12 @@ def manage_put_settings(data: QuizSettings, user=Depends(auth.require("quiz:mana
     settings = {"penalty_per_attempt": data.penalty_per_attempt, "min_cap": data.min_cap}
     SETTINGS_FILE.write_text(json.dumps(settings, indent=2), encoding="utf-8")
     return settings
+
+@router.post("/manage/reset/{student_id}")
+def manage_reset(student_id: str, user=Depends(auth.require("quiz:manage"))):
+    save_attempt({"student_id": student_id, "reset": True,
+                  "time": datetime.now().isoformat(timespec="seconds")})
+    return {"reset": student_id}
 
 @router.get("/tutorial", response_class=HTMLResponse)
 def get_tutorial(user=Depends(auth.require("quiz:take"))):

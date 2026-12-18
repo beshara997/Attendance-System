@@ -1,5 +1,6 @@
 import { api, esc } from "../util.js";
 import { loadGenerator } from "./quizgen.js";
+import { loadSettings } from "./quizsettings.js";
 
 const state = { questions: [], type: "essay", message: "", error: "", editing: null };
 
@@ -156,7 +157,7 @@ export default {
   icon: "quiz",
 
   render() {
-    setTimeout(() => { load(); loadGenerator(load); }, 0);
-    return `<div id="quizgen"></div><div id="quizadmin">${screen()}</div>`;
+    setTimeout(() => { load(); loadGenerator(load); loadSettings(); }, 0);
+    return `<div id="quizsettings"></div><div id="quizgen"></div><div id="quizadmin">${screen()}</div>`;
   },
 };
