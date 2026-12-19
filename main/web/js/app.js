@@ -4,6 +4,7 @@ import alerts from "./pages/alerts.js";
 import quiz from "./pages/quiz.js";
 import quizadmin from "./pages/quizadmin.js";
 import exams from "./pages/exams.js";
+import takeexam from "./pages/takeexam.js";
 import tutorialsadmin from "./pages/tutorialsadmin.js";
 import tutorials from "./pages/tutorials.js";
 import users from "./pages/users.js";
@@ -32,6 +33,7 @@ const ALL_PAGES = [
   quiz,
     quizadmin,
     exams,
+    takeexam,
     tutorialsadmin,
     tutorials,
   soon({
@@ -55,6 +57,7 @@ const NEEDS = {
   quiz: "quiz:take",
     quizadmin: "quiz:manage",
     exams: "quiz:manage",
+    takeexam: "quiz:take",
     tutorialsadmin: "quiz:manage",
     tutorials: "quiz:take",
   users: ["users:manage", "roles:manage"],

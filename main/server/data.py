@@ -18,16 +18,6 @@ def _read_csv(path):
         return list(reader.fieldnames or []), list(reader)
 
 
-def _parse_cell(value):
-    """'حضر 14:25' -> ('present', '14:25')  |  'ما حضرش' -> ('absent', '')"""
-    value = (value or "").strip()
-    if value.startswith("حضر"):
-        return "present", value.partition(" ")[2]
-    if value:
-        return "absent", ""
-    return "none", ""
-
-
 def read_attendance():
     today = datetime.now().strftime("%Y-%m-%d")
     with db.session() as conn:

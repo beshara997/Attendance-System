@@ -260,10 +260,14 @@ def start_attempt(exam_id: int, student_id: str = "", user=Depends(auth.require(
 
 class Submission(BaseModel):
     answers: dict[str, str] = {}      # رقم السؤال -> إجابة الطالب
+    password: str = ""
 
 
 @router.post("/attempts/{attempt_id}/submit")
 def submit_attempt(attempt_id: int, data: Submission, user=Depends(auth.require("quiz:take"))):
+    stored = auth.load_users().get(user["username"], {}).get("password", "")
+    if not auth.verify_password(data.password, stored):
+        raise HTTPException(400, "كلمة السر غلط")
     with db.session() as conn:
         attempt = conn.execute("SELECT * FROM attempts WHERE id = ?", (attempt_id,)).fetchone()
         if attempt is None:
@@ -358,3 +362,23 @@ def attempt_result(attempt_id: int, user=Depends(auth.require("quiz:take"))):
     return {"number": attempt["number"], "percent": attempt["percent"], "cap": attempt["cap"],
             "final": attempt["final"], "weak": hints,
             "answers": {str(a["question_id"]): a["answer"] for a in answers}}
+
+
+@router.get("/attempts/{attempt_id}/questions")
+def attempt_questions(attempt_id: int, user=Depends(auth.require("quiz:take"))):
+    with db.session() as conn:
+        attempt = conn.execute("SELECT * FROM attempts WHERE id = ?", (attempt_id,)).fetchone()
+        if attempt is None:
+            raise HTTPException(404, "المحاولة مش موجودة")
+        if not auth.has(user["permissions"], "quiz:manage") and attempt["student_id"] != user["student_id"]:
+            raise HTTPException(403, "المحاولة دي مش بتاعتك")
+        if attempt["submitted_at"]:
+            raise HTTPException(400, "المحاولة اتسلمت قبل كده")
+        if datetime.now() > datetime.fromisoformat(attempt["deadline_at"]) + timedelta(seconds=5):
+            raise HTTPException(400, "الوقت خلص")
+        rows = conn.execute("SELECT id, type, text, options_json FROM questions "
+                            "WHERE exam_id = ? ORDER BY position", (attempt["exam_id"],)).fetchall()
+    return {"deadline_at": attempt["deadline_at"],
+            "questions": [{"id": r["id"], "type": r["type"], "text": r["text"],
+                           "options": json.loads(r["options_json"]) if r["options_json"] else None}
+                          for r in rows]}
