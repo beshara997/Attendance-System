@@ -5,7 +5,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-DATASET_DIR = PROJECT_ROOT / 'dataset'
+DATASET_DIR = PROJECT_ROOT / 'toMAIN/database/database.py'
 
 MODEL_ROOT = PROJECT_ROOT
 

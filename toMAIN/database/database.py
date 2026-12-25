@@ -130,20 +130,9 @@ def main():
     conn = connect()
     try:
         create_tables(conn)
-        with conn:  # commits if everything succeeds
-            import_dataset(conn)
-
-        present = get_present(conn)
-        for code, name in conn.execute(
-            "SELECT code, name FROM students ORDER BY code"
-        ):
-            status = "Present" if code in present else "Absent"
-            print(f"{code:<15} {name:<12} {status}")
-
         print(f"Database: {DB_PATH}")
     finally:
         conn.close()
-
 
 if __name__ == "__main__":
     main()

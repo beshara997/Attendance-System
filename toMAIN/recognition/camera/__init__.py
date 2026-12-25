@@ -1,3 +1,3 @@
 from .stream import LatestFrame
 
-all=["LatestFrame"]
+__all__ = ["LatestFrame"]
