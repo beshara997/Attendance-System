@@ -4,3 +4,5 @@ logs/
 __pycache__/
 .env
 .vscode/
+.database
+.dataset123
