@@ -13,7 +13,7 @@ UNKNOWN_DIR = PROJECT_ROOT / 'attendance files' / 'unknown'
 
 # for camera
 
-STREAM_URL = 'http://192.168.1.128:8080/video'
+STREAM_URL = 'http://192.168.1.44:8080/video'
 
 # for model
 

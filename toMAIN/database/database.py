@@ -1,138 +1,110 @@
-"""Project database: students are the core, each feature adds its own tables."""
+"""Project database: students, their face photos and daily attendance."""
 
-import re
 import sqlite3
 from pathlib import Path
 
-# toDATA/database/database.py -> parents[2] is the project folder
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DATASET_DIR = PROJECT_ROOT / "dataset"
+import cv2
+import numpy as np
+
 DB_PATH = Path(__file__).resolve().parent / "attendance.db"
 
-# ---------- core ----------
-CORE = """
+SCHEMA = """
 CREATE TABLE IF NOT EXISTS students (
     id         INTEGER PRIMARY KEY,
     code       TEXT NOT NULL UNIQUE,
     name       TEXT NOT NULL,
     phone      TEXT,
-    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    department TEXT,
+    year       INTEGER
 );
-"""
 
-# ---------- face recognition ----------
-RECOGNITION = """
 CREATE TABLE IF NOT EXISTS photos (
     id         INTEGER PRIMARY KEY,
     student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-    path       TEXT NOT NULL UNIQUE,
-    spot       INTEGER,
-    pose       TEXT
-);
-"""
-
-# ---------- attendance ----------
-ATTENDANCE = """
-CREATE TABLE IF NOT EXISTS lectures (
-    id    INTEGER PRIMARY KEY,
-    title TEXT NOT NULL DEFAULT 'General',
-    date  TEXT NOT NULL,
-    UNIQUE (title, date)
+    image      BLOB NOT NULL,
+    embedding  BLOB NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS attendance (
     student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-    lecture_id INTEGER NOT NULL REFERENCES lectures(id) ON DELETE CASCADE,
+    date       TEXT NOT NULL,
     time       TEXT NOT NULL,
     score      REAL,
-    PRIMARY KEY (student_id, lecture_id)
+    PRIMARY KEY (student_id, date)
 );
 """
-
-# add the tables of a new feature here
-SCHEMAS = [CORE, RECOGNITION, ATTENDANCE]
 
 
 def connect():
     conn = sqlite3.connect(DB_PATH)
     conn.execute("PRAGMA foreign_keys = ON")
+    conn.executescript(SCHEMA)
     return conn
 
 
-def create_tables(conn):
-    for schema in SCHEMAS:
-        conn.executescript(schema)
+def student_exists(conn, code):
+    row = conn.execute(
+        "SELECT 1 FROM students WHERE code = ?", (code,)
+    ).fetchone()
+    return row is not None
 
 
-def import_dataset(conn):
-    """Add every student folder and its images (safe to run again)."""
-    for folder in sorted(DATASET_DIR.iterdir()):
-        if not folder.is_dir():
-            continue
-
-        code = folder.name
-        name = code.split("_", 1)[-1]  # 001_beshara -> beshara
-        conn.execute(
-            "INSERT OR IGNORE INTO students (code, name) VALUES (?, ?)",
-            (code, name),
+def add_student(conn, code, name, phone, department, year, photos):
+    """photos: list of (frame, embedding)."""
+    with conn:
+        cursor = conn.execute(
+            "INSERT INTO students (code, name, phone, department, year) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (code, name, phone, department, year),
         )
-        student_id = conn.execute(
-            "SELECT id FROM students WHERE code = ?", (code,)
-        ).fetchone()[0]
+        student_id = cursor.lastrowid
 
-        for image in sorted(folder.iterdir()):
-            if image.suffix.lower() not in {".jpg", ".jpeg", ".png"}:
-                continue
-
-            # p1_front.jpg -> spot 1, front
-            match = re.fullmatch(r"p(\d+)_(front|right|left)", image.stem)
-            spot, pose = (int(match[1]), match[2]) if match else (None, None)
+        for frame, embedding in photos:
+            ok, buffer = cv2.imencode(".jpg", frame)
+            if not ok:
+                raise ValueError("Could not encode the image")
 
             conn.execute(
-                "INSERT OR IGNORE INTO photos (student_id, path, spot, pose) "
-                "VALUES (?, ?, ?, ?)",
-                (student_id, str(image.relative_to(PROJECT_ROOT)), spot, pose),
+                "INSERT INTO photos (student_id, image, embedding) "
+                "VALUES (?, ?, ?)",
+                (student_id, buffer.tobytes(),
+                 np.asarray(embedding, np.float32).tobytes()),
             )
 
 
-def mark_attendance(conn, code, score, title="General"):
-    """Record a student once per lecture per day."""
+def load_known(conn):
+    """Return {student code: [embedding, ...]}."""
+    known = {}
+    rows = conn.execute(
+        "SELECT s.code, p.embedding FROM photos p "
+        "JOIN students s ON s.id = p.student_id"
+    )
+    for code, blob in rows:
+        known.setdefault(code, []).append(np.frombuffer(blob, np.float32))
+    return known
+
+
+def mark_attendance(conn, code, score):
+    """Record a student once per day."""
     with conn:
-        today = conn.execute("SELECT date('now', 'localtime')").fetchone()[0]
         conn.execute(
-            "INSERT OR IGNORE INTO lectures (title, date) VALUES (?, ?)",
-            (title, today),
-        )
-        lecture_id = conn.execute(
-            "SELECT id FROM lectures WHERE title = ? AND date = ?",
-            (title, today),
-        ).fetchone()[0]
-        conn.execute(
-            "INSERT OR IGNORE INTO attendance (student_id, lecture_id, time, score) "
-            "SELECT id, ?, time('now', 'localtime'), ? FROM students WHERE code = ?",
-            (lecture_id, float(score), code),
+            "INSERT OR IGNORE INTO attendance (student_id, date, time, score) "
+            "SELECT id, date('now', 'localtime'), time('now', 'localtime'), ? "
+            "FROM students WHERE code = ?",
+            (float(score), code),
         )
 
 
-def get_present(conn, title="General"):
-    """Codes of the students already recorded in today's lecture."""
+def get_present(conn):
+    """Codes of the students recorded today."""
     rows = conn.execute(
         "SELECT s.code FROM attendance a "
         "JOIN students s ON s.id = a.student_id "
-        "JOIN lectures l ON l.id = a.lecture_id "
-        "WHERE l.title = ? AND l.date = date('now', 'localtime')",
-        (title,),
+        "WHERE a.date = date('now', 'localtime')"
     )
     return {code for (code,) in rows}
 
 
-def main():
-    conn = connect()
-    try:
-        create_tables(conn)
-        print(f"Database: {DB_PATH}")
-    finally:
-        conn.close()
-
 if __name__ == "__main__":
-    main()
+    connect().close()
+    print(f"Database ready: {DB_PATH}")

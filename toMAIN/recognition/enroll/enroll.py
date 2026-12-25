@@ -1,25 +1,22 @@
-"""Enroll a new student: 3 spots x 3 poses = 9 images."""
+"""Enroll a new student: 3 spots x 3 poses = 9 images, saved in the database."""
 
 import re
-import shutil
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
 
 import cv2
 
+from toMAIN.database.database import add_student, connect, student_exists
+
 from ..camera import LatestFrame
-from ..config import DATASET_DIR, STREAM_URL
+from ..config import STREAM_URL
 from ..models import load_model
 
-# ---------- settings (tune these) ----------
+# ---------- settings ----------
 SPOTS = 3
 POSES = ["front", "right", "left"]
-PROMPTS = {
-    "front": "Front",
-    "right": "Right",
-    "left": "Left",
-}
+PROMPTS = {"front": "Front", "right": "Right", "left": "Left"}
 
 MIN_DET_SCORE = 0.7
 MIN_FACE_WIDTH = 80
@@ -28,16 +25,14 @@ FRONT_MAX_YAW = 10
 SIDE_MIN_YAW = 20
 SIDE_MAX_YAW = 45
 
-DELAY_AFTER_PROMPT = 1.0  # time for the student to move
-BEST_WINDOW = 0.5         # keep the sharpest frame in this window
-TIMEOUT = 10.0            # repeat the prompt after this
+DELAY_AFTER_PROMPT = 1.0
+BEST_WINDOW = 0.5
+TIMEOUT = 10.0
 
 WINDOW = "Enrollment"
-
-# runs the model in the background so the preview stays smooth
 POOL = ThreadPoolExecutor(max_workers=1)
 
-# reason code -> (spoken word, text on screen)
+# reason -> (spoken word, text on screen)
 REASONS = {
     "no_frame": ("Camera", "No camera frame"),
     "no_face": ("Face", "No face"),
@@ -58,7 +53,6 @@ def speak(text):
 
 
 def show(camera, message):
-    """Show the live frame and return the pressed key."""
     frame = camera.frame
     if frame is not None:
         view = frame.copy()
@@ -96,12 +90,6 @@ def check_frame(app, frame, pose, right_sign):
         return "low_score", 0.0, 0.0
 
     x1, y1, x2, y2 = face.bbox.astype(int)
-    crop_dbg = frame[max(y1, 0):y2, max(x1, 0):x2]
-    if crop_dbg.size:
-        g = cv2.cvtColor(cv2.resize(crop_dbg, (112, 112)), cv2.COLOR_BGR2GRAY)
-        yaw_dbg = face.pose[1] if face.pose is not None else 0
-        print(f"w={x2 - x1} det={face.det_score:.2f} "
-            f"sharp={cv2.Laplacian(g, cv2.CV_64F).var():.0f} yaw={yaw_dbg:.0f}")
     if x2 - x1 < MIN_FACE_WIDTH:
         return "small", 0.0, 0.0
 
@@ -114,15 +102,11 @@ def check_frame(app, frame, pose, right_sign):
     if sharpness < MIN_SHARPNESS:
         return "blurry", sharpness, 0.0
 
-    if face.pose is None:
-        raise RuntimeError("Add 'landmark_3d_68' to ALLOWED_MODULED in config.py")
     yaw = float(face.pose[1])  # pose = [pitch, yaw, roll]
-
     if pose == "front":
         ok = abs(yaw) <= FRONT_MAX_YAW
     else:
         ok = SIDE_MIN_YAW <= abs(yaw) <= SIDE_MAX_YAW
-        # "left" must be the opposite direction of "right"
         if ok and pose == "left" and right_sign is not None:
             ok = (yaw > 0) != (right_sign > 0)
 
@@ -164,33 +148,40 @@ def capture_pose(app, camera, pose, right_sign):
                         best_frame, best_sharpness, best_yaw = job_frame, sharpness, yaw
 
         if best_frame is not None:
-            print(f"saved: sharpness={best_sharpness:.0f} yaw={best_yaw:.1f}")
             return best_frame, best_yaw
 
         speak(REASONS[reason][0])
         speak(PROMPTS[pose])
 
 
-def ask_student_id():
+def ask_student(db):
     while True:
-        student_id = input("Student ID (example 005_ahmed): ").strip()
-        if not re.fullmatch(r"[A-Za-z0-9_-]+", student_id):
+        code = input("Student code (example 005_ahmed): ").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", code):
             print("Use English letters, numbers, _ or - only.")
-        elif (DATASET_DIR / student_id).exists():
+        elif student_exists(db, code):
             print("This student already exists.")
         else:
-            return student_id
+            break
+
+    name = input("Name: ").strip()
+    phone = input("Phone: ").strip()
+    department = input("Department: ").strip()
+
+    year = input("Year (number): ").strip()
+    while not year.isdecimal():
+        year = input("Year must be a number: ").strip()
+
+    return code, name, phone, department, int(year)
 
 
 def main():
-    student_id = ask_student_id()
-
-    # save in a temp folder, so a cancelled enrollment leaves nothing behind
-    temp_dir = DATASET_DIR.parent / "enroll_tmp" / student_id
-    temp_dir.mkdir(parents=True, exist_ok=True)
+    db = connect()
+    student = ask_student(db)
 
     app = load_model()
     camera = LatestFrame(STREAM_URL)
+    photos = []
 
     try:
         for spot in range(1, SPOTS + 1):
@@ -203,13 +194,11 @@ def main():
                 if pose == "right":
                     right_sign = yaw
 
-                path = temp_dir / f"p{spot}_{pose}.jpg"
-                if not cv2.imwrite(str(path), frame):
-                    raise RuntimeError(f"Could not save {path}")
+                face = POOL.submit(app.get, frame).result()[0]
+                photos.append((frame, face.normed_embedding))
                 speak("Done")
 
-        DATASET_DIR.mkdir(parents=True, exist_ok=True)
-        temp_dir.rename(DATASET_DIR / student_id)
+        add_student(db, *student, photos)
         speak("Finished")
 
     except KeyboardInterrupt:
@@ -218,7 +207,7 @@ def main():
     finally:
         camera.stop()
         cv2.destroyAllWindows()
-        shutil.rmtree(temp_dir, ignore_errors=True)
+        db.close()
 
 
 if __name__ == "__main__":
