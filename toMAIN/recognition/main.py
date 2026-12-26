@@ -12,7 +12,7 @@ from toMAIN.database.database import (
 )
 
 from .camera import LatestFrame
-from .config import STREAM_URL
+from .camera.connect import get_stream_url
 from .models import FaceRecognizer, load_model
 
 WINDOW = "Attendance"
@@ -42,6 +42,9 @@ def main():
     logging.info("Loading face recognition model...")
     app = load_model()
 
+    app.models.pop("landmark_3d_68", None)  # only needed for enrollment
+    app.det_model.input_size = (320, 320)   # faster detection
+
     logging.info("Loading students from the database...")
     db = connect()
     known = load_known(db)
@@ -55,7 +58,7 @@ def main():
     hits = {}
 
     logging.info("Connecting to camera...")
-    camera = LatestFrame(STREAM_URL)
+    camera = LatestFrame(get_stream_url())
 
     cv2.namedWindow(WINDOW, cv2.WINDOW_NORMAL)
     cv2.resizeWindow(WINDOW, 1920, 1080)

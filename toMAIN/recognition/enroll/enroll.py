@@ -10,7 +10,7 @@ import cv2
 from toMAIN.database.database import add_student, connect, student_exists
 
 from ..camera import LatestFrame
-from ..config import STREAM_URL
+from ..camera.connect import get_stream_url
 from ..models import load_model
 
 # ---------- settings ----------
@@ -19,15 +19,17 @@ POSES = ["front", "right", "left"]
 PROMPTS = {"front": "Front", "right": "Right", "left": "Left"}
 
 MIN_DET_SCORE = 0.7
-MIN_FACE_WIDTH = 80
-MIN_SHARPNESS = 100.0
+MIN_FACE_WIDTH = 40
+MIN_SHARPNESS = 20.0
 FRONT_MAX_YAW = 10
-SIDE_MIN_YAW = 20
+SIDE_MIN_YAW = 15
 SIDE_MAX_YAW = 45
 
 DELAY_AFTER_PROMPT = 1.0
-BEST_WINDOW = 0.5
+BEST_WINDOW = 1.0
+CHECK_EVERY = 0.1   # the GPU is fast enough
 TIMEOUT = 10.0
+
 
 WINDOW = "Enrollment"
 POOL = ThreadPoolExecutor(max_workers=1)
@@ -44,13 +46,19 @@ REASONS = {
 }
 
 
-def speak(text):
-    print(text)
+SPEAKER = ThreadPoolExecutor(max_workers=1)
+
+
+def say(text):
     try:
         subprocess.run(["espeak-ng", "-v", "en", "-s", "140", text], check=False)
     except FileNotFoundError:
         print("espeak-ng is not installed (no sound).")
 
+
+def speak(text):
+    print(text)
+    SPEAKER.submit(say, text)
 
 def show(camera, message):
     frame = camera.frame
@@ -126,19 +134,21 @@ def capture_pose(app, camera, pose, right_sign):
         reason = "no_frame"
         last_id = -1
         job, job_frame = None, None
+        last_check = 0.0
 
         while time.time() < (window_end or deadline):
             show(camera, f"{pose}: {REASONS[reason][1] if reason else 'OK'}")
 
-            if job is None:
+            if job is None and time.time() - last_check >= CHECK_EVERY:
                 frame_id = camera.frame_id
                 frame = camera.frame
                 if frame is None or frame_id == last_id:
                     continue
                 last_id = frame_id
+                last_check = time.time()
                 job_frame = frame.copy()
                 job = POOL.submit(check_frame, app, job_frame, pose, right_sign)
-            elif job.done():
+            elif job is not None and job.done():
                 reason, sharpness, yaw = job.result()
                 job = None
                 if reason is None:
@@ -180,7 +190,8 @@ def main():
     student = ask_student(db)
 
     app = load_model()
-    camera = LatestFrame(STREAM_URL)
+
+    camera = LatestFrame(get_stream_url())
     photos = []
 
     try:
@@ -194,9 +205,14 @@ def main():
                 if pose == "right":
                     right_sign = yaw
 
-                face = POOL.submit(app.get, frame).result()[0]
+                job = POOL.submit(app.get, frame)
+                while not job.done():
+                    show(camera, "Processing...")
+                face = job.result()[0]
+
                 photos.append((frame, face.normed_embedding))
                 speak("Done")
+
 
         add_student(db, *student, photos)
         speak("Finished")

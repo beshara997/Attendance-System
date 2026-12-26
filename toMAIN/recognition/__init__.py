@@ -1,6 +1,6 @@
 from .camera import LatestFrame
 from .models import load_model, FaceRecognizer
-from .dataset import load_student_images, build_embeddings
+from .load_embs import load_student_images, build_embeddings
 from .matching import cosine_similarity, find_best_match
 from .unknown import UnknownManager
 
