@@ -14,9 +14,10 @@ from toMAIN.database.database import (
 from .camera import LatestFrame
 from .camera.connect import get_stream_url
 from .models import FaceRecognizer, load_model
+from .unknown import UnknownManager
 
 WINDOW = "Attendance"
-MIN_HITS = 3  # recognitions needed before marking a student present
+MIN_HITS = 10  # recognitions needed before marking a student present
 
 
 def draw_results(view, results):
@@ -43,7 +44,6 @@ def main():
     app = load_model()
 
     app.models.pop("landmark_3d_68", None)  # only needed for enrollment
-    app.det_model.input_size = (320, 320)   # faster detection
 
     logging.info("Loading students from the database...")
     db = connect()
@@ -55,10 +55,12 @@ def main():
 
     recognizer = FaceRecognizer(app, known)
     present = get_present(db)  # already recorded today
+    unknowns = UnknownManager(db)
+    job_frame = None
     hits = {}
 
     logging.info("Connecting to camera...")
-    camera = LatestFrame(get_stream_url())
+    camera = LatestFrame(get_stream_url)
 
     cv2.namedWindow(WINDOW, cv2.WINDOW_NORMAL)
     cv2.resizeWindow(WINDOW, 1920, 1080)
@@ -81,7 +83,7 @@ def main():
             if job is not None and job.done():
                 results = job.result()
                 job = None
-
+                unknowns.update(job_frame, results)
                 # count each student once per processed frame
                 scores = {r["student_id"]: r["score"] for r in results}
                 for student_id, score in scores.items():
@@ -96,7 +98,8 @@ def main():
             # start a new recognition only when the model is free
             if job is None and camera.frame_id != last_frame_id:
                 last_frame_id = camera.frame_id
-                job = pool.submit(recognizer.identify, frame.copy())
+                job_frame = frame.copy()
+                job = pool.submit(recognizer.identify, job_frame)
 
             view = frame.copy()
             draw_results(view, results)

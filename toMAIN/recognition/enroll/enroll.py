@@ -191,7 +191,7 @@ def main():
 
     app = load_model()
 
-    camera = LatestFrame(get_stream_url())
+    camera = LatestFrame(get_stream_url)
     photos = []
 
     try:

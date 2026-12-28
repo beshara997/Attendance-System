@@ -65,3 +65,7 @@ def get_stream_url():
 
     raise RuntimeError(f"Camera not found (mode: {CAMERA_MODE}). "
                        "Is IP Webcam running?")
+
+def usb_is_back():
+    """True if we are in auto mode and the cable works again."""
+    return CAMERA_MODE == "auto" and _usb_url() is not None
