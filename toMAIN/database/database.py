@@ -54,6 +54,26 @@ CREATE TABLE IF NOT EXISTS behavior (
     total_interaction INTEGER NOT NULL DEFAULT 0,
     UNIQUE (student_id, session)
 );
+
+CREATE TABLE IF NOT EXISTS quiz_questions (
+    id           INTEGER PRIMARY KEY,
+    type         TEXT NOT NULL CHECK (type IN ('essay', 'code')),
+    question     TEXT NOT NULL,
+    model_answer TEXT NOT NULL,
+    rubric       TEXT NOT NULL,
+    test_cases   TEXT,
+    max_score    REAL NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS quiz_answers (
+    id          INTEGER PRIMARY KEY,
+    student_id  INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    question_id INTEGER NOT NULL REFERENCES quiz_questions(id) ON DELETE CASCADE,
+    answer      TEXT NOT NULL,
+    score       REAL,
+    feedback    TEXT,
+    UNIQUE (student_id, question_id)
+);
 """
 
 

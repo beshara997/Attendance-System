@@ -17,7 +17,6 @@ WIFI_IP = "192.168.1.128"     # العنوان اللي IP Webcam بيعرضه
 CAMERA_PORT = 8080
 CAMERA_RESOLUTION = "1280x720"
 CAMERA_QUALITY = 50           # 0 - 100
-STREAM_URL = 'http://192.168.1.128:8080/video'
 
 # for model
 

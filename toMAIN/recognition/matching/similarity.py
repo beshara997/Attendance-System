@@ -2,7 +2,7 @@ import numpy as np
 from ..config import THRESHOLD
 
 def cosine_similarity(embedding1, embedding2) :
-    embedding1 = np.asarray(embedding1)
+    embedding1 = np.asarray(embedding1)     # ensure that the array is numpy array
     embedding2 = np.asarray(embedding2)
 
     return float(
